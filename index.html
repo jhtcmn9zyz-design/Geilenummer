@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic Foto Filter</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #25104b, #8539a8, #f16a9b);
+  color: white;
+  text-align: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+h1 {
+  font-size: 32px;
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  color: #ffe1f1;
+  margin-bottom: 25px;
+}
+
+.container {
+  max-width: 550px;
+  margin: auto;
+  background: rgba(255,255,255,0.13);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 22px;
+  padding: 18px;
+}
+
+canvas, video {
+  width: 100%;
+  border-radius: 16px;
+  background: #21132e;
+  margin-bottom: 12px;
+}
+
+video {
+  display: none;
+}
+
+button, .upload {
+  border: none;
+  border-radius: 12px;
+  padding: 13px 16px;
+  margin: 5px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  background: white;
+  color: #54216e;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.filters button {
+  margin: 0;
+  background: #ffe4f2;
+}
+
+.filters button.active {
+  background: #ff65b0;
+  color: white;
+}
+
+.actions {
+  margin-top: 15px;
+}
+
+#status {
+  color: #ffe1f1;
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>✨ Magic Foto Filter ✨</h1>
+<p class="subtitle">Mach dein Foto verrückt! 📸</p>
+
+<div class="container">
+
+<video id="video" autoplay playsinline></video>
+
+<canvas id="canvas" width="600" height="750"></canvas>
+
+<div>
+<button onclick="startCamera()">📷 Kamera öffnen</button>
+<button onclick="takePhoto()">Foto machen</button>
+</div>
+
+<label class="upload">
+📁 Foto hochladen
+<input type="file" id="file" accept="image/*"
+style="display:none" onchange="uploadPhoto(event)">
+</label>
+
+<h3>🎭 Wähle deinen Filter</h3>
+
+<div class="filters">
+<button onclick="setFilter('cat',this)">🐱 Katzenfilter</button>
+<button onclick="setFilter('heart',this)">💕 Herzchenfilter</button>
+<button onclick="setFilter('angry',this)">😈 Böser Filter</button>
+<button onclick="setFilter('love',this)">🥰 Liebes Filter</button>
+<button onclick="setFilter('sick',this)">🤮 Kotzfilter</button>
+<button onclick="setFilter('cry',this)">😭 Weinfilter</button>
+<button onclick="setFilter('water',this)">🌊 Ertrink-Filter</button>
+<button onclick="setFilter('glasses',this)">🤓 Brillenfilter</button>
+</div>
+
+<div class="actions">
+<button onclick="downloadPhoto()">⬇️ Bild speichern</button>
+<button onclick="resetPhoto()">🔄 Zurücksetzen</button>
+</div>
+
+<p id="status">Lade ein Foto hoch oder öffne die Kamera!</p>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const video = document.getElementById("video");
+
+let photo = null;
+let filter = null;
+let camera = null;
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (photo) {
+    const scale = Math.max(
+      canvas.width / photo.width,
+      canvas.height / photo.height
+    );
+
+    const w = photo.width * scale;
+    const h = photo.height * scale;
+
+    ctx.drawImage(
+      photo,
+      (canvas.width - w) / 2,
+      (canvas.height - h) / 2,
+      w, h
+    );
+  } else {
+    ctx.fillStyle = "#25133b";
+    ctx.fillRect(0, 0, 600, 750);
+    ctx.font = "100px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("📸", 300, 350);
+    ctx.font = "25px Arial";
+    ctx.fillText("Dein Foto erscheint hier!", 300, 420);
+  }
+
+  if (!filter) return;
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const filters = {
+    cat: ["😺", 300, 180, 160],
+    heart: ["💕", 300, 180, 170],
+    angry: ["😈", 300, 180, 170],
+    love: ["🥰", 300, 180, 170],
+    sick: ["🤮", 300, 180, 170],
+    cry: ["😭", 300, 180, 170],
+    water: ["🌊", 300, 180, 170],
+    glasses: ["🤓", 300, 180, 170]
+  };
+
+  const f = filters[filter];
+
+  if (filter === "water") {
+    ctx.fillStyle = "rgba(0,130,255,0.22)";
+    ctx.fillRect(0, 0, 600, 750);
+
+    ctx.font = "55px Arial";
+    ctx.fillText("🫧   🫧   🫧", 300, 580);
+    ctx.fillText("🌊 🌊 🌊", 300, 680);
+  }
+
+  if (filter === "heart") {
+    ctx.font = "55px Arial";
+    ctx.fillText("💗     💖     💗", 300, 300);
+    ctx.fillText("💕     💕     💕", 300, 500);
+  }
+
+  if (filter === "cat") {
+    ctx.font = "75px Arial";
+    ctx.fillText("🐱", 300, 80);
+    ctx.fillText("🐾", 100, 550);
+    ctx.fillText("🐾", 500, 550);
+  }
+
+  ctx.font = f[3] + "px Arial";
+  ctx.fillText(f[0], f[1], f[2]);
+}
+
+function setFilter(name, button) {
+  filter = name;
+
+  document.querySelectorAll(".filters button")
+    .forEach(b => b.classList.remove("active"));
+
+  button.classList.add("active");
+
+  draw();
+  document.getElementById("status").textContent =
+    "Filter aktiviert: " + button.textContent;
+}
+
+function uploadPhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const img = new Image();
+
+  img.onload = function() {
+    photo = img;
+    filter = null;
+    draw();
+    document.getElementById("status").textContent =
+      "Foto geladen! Wähle jetzt einen Filter.";
+  };
+
+  img.src = URL.createObjectURL(file);
+}
+
+async function startCamera() {
+  try {
+    camera = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user" },
+      audio: false
+    });
+
+    video.srcObject = camera;
+    video.style.display = "block";
+
+    document.getElementById("status").textContent =
+      "Kamera ist geöffnet!";
+  } catch (error) {
+    alert("Kamera konnte nicht geöffnet werden. Bitte erlaube den Kamerazugriff oder lade ein Foto hoch.");
+  }
+}
+
+function takePhoto() {
+  if (!camera || !video.videoWidth) {
+    alert("Bitte öffne zuerst die Kamera!");
+    return;
+  }
+
+  const img = new Image();
+
+  const temp = document.createElement("canvas");
+  temp.width = video.videoWidth;
+  temp.height = video.videoHeight;
+
+  const c = temp.getContext("2d");
+  c.translate(temp.width, 0);
+  c.scale(-1, 1);
+  c.drawImage(video, 0, 0);
+
+  img.onload = function() {
+    photo = img;
+    filter = null;
+    draw();
+
+    document.getElementById("status").textContent =
+      "Foto gemacht! Jetzt Filter auswählen.";
+  };
+
+  img.src = temp.toDataURL("image/png");
+}
+
+function downloadPhoto() {
+  if (!photo) {
+    alert("Bitte mache zuerst ein Foto oder lade eines hoch!");
+    return;
+  }
+
+  draw();
+
+  const link = document.createElement("a");
+  link.download = "mein-filter-foto.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+function resetPhoto() {
+  photo = null;
+  filter = null;
+
+  document.querySelectorAll(".filters button")
+    .forEach(b => b.classList.remove("active"));
+
+  draw();
+
+  document.getElementById("status").textContent =
+    "Alles zurückgesetzt!";
+}
+
+draw();
+</script>
+
+</body>
+</html>
